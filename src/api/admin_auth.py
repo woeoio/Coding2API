@@ -153,6 +153,11 @@ def resolve_public_callback_url(settings: Settings,
     origin：能打到本服务的那个地址，浏览器同样能打到。请求已通过
     `host_allowed` 白名单，故这里采信 Host 头不会放大攻击面。
     """
+    # 显式强制基址优先：NAS/远程部署时 TRAE 只认回环回调，无论管理台从哪个
+    # Host 打开都必须固定它，否则下面按请求 origin 改写会变回 LAN IP。
+    forced = (settings.oauth_callback_base or "").strip().rstrip("/")
+    if forced:
+        return forced + "/authorize"
     base = settings.public_base_url.rstrip("/")
     if request is not None and _browser_cannot_reach(_host_of(base)):
         request_host = _host_of(request.headers.get("host", "") or request.url.netloc)
